@@ -11,6 +11,7 @@ OUTPUT=""
 ASPECT="1:1"
 SIZE="1K"
 MODEL="pro"  # pro (default) or flash
+REFERENCE=""  # Reference image for image-to-image
 
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -34,6 +35,10 @@ while [[ $# -gt 0 ]]; do
       MODEL="flash"
       shift
       ;;
+    --reference)
+      REFERENCE="$2"
+      shift 2
+      ;;
     *)
       if [[ -z "$PROMPT" ]]; then
         PROMPT="$1"
@@ -49,11 +54,18 @@ if [[ -z "$PROMPT" ]]; then
   echo "Usage: generate.sh \"prompt\" [options]"
   echo ""
   echo "Options:"
-  echo "  --output PATH    Save to specific path (default: ~/Pictures/nano-banana/)"
-  echo "  --aspect RATIO   Aspect ratio: 1:1, 16:9, 9:16, 4:3, 3:4 (default: 1:1)"
-  echo "  --size SIZE      Resolution: 1K, 2K, 4K (default: 1K, Pro model only for 2K/4K)"
-  echo "  --pro            Use Pro model (slower, higher quality, supports 2K/4K)"
-  echo "  --flash          Use Flash model (faster, default)"
+  echo "  --output PATH      Save to specific path (default: ~/Pictures/nano-banana/)"
+  echo "  --aspect RATIO     Aspect ratio: 1:1, 16:9, 9:16, 4:3, 3:4 (default: 1:1)"
+  echo "  --size SIZE        Resolution: 1K, 2K, 4K (default: 1K, Pro model only for 2K/4K)"
+  echo "  --pro              Use Pro model (slower, higher quality, supports 2K/4K)"
+  echo "  --flash            Use Flash model (faster, default)"
+  echo "  --reference IMAGE  Reference image for character consistency (image-to-image)"
+  exit 1
+fi
+
+# Validate reference image if provided
+if [[ -n "$REFERENCE" && ! -f "$REFERENCE" ]]; then
+  echo "Error: Reference image not found: $REFERENCE"
   exit 1
 fi
 
@@ -100,23 +112,34 @@ echo "Prompt: $PROMPT"
 echo "Model: $MODEL_DISPLAY"
 echo "Size: $SIZE"
 echo "Aspect: $ASPECT"
+if [[ -n "$REFERENCE" ]]; then
+  echo "Reference: $REFERENCE"
+fi
 echo "Output: $OUTPUT"
 
 # Run generation in background
 (
   # Build the request body
-  if [[ "$MODEL" == "pro" && ("$SIZE" == "2K" || "$SIZE" == "4K") ]]; then
-    # Pro model with size config
+  if [[ -n "$REFERENCE" ]]; then
+    # Image-to-image: include reference image
+    REF_BASE64=$(base64 -i "$REFERENCE" | tr -d '\n')
+    REF_MIME="image/png"
+    if [[ "$REFERENCE" == *.jpg || "$REFERENCE" == *.jpeg ]]; then
+      REF_MIME="image/jpeg"
+    fi
     REQUEST_BODY="{
       \"contents\": [{
-        \"parts\": [{\"text\": \"$PROMPT\"}]
+        \"parts\": [
+          {\"text\": \"$PROMPT\"},
+          {\"inlineData\": {\"mimeType\": \"$REF_MIME\", \"data\": \"$REF_BASE64\"}}
+        ]
       }],
       \"generationConfig\": {
         \"responseModalities\": [\"IMAGE\", \"TEXT\"]
       }
     }"
   else
-    # Standard request
+    # Text-to-image: no reference
     REQUEST_BODY="{
       \"contents\": [{
         \"parts\": [{\"text\": \"$PROMPT\"}]

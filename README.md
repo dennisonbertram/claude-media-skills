@@ -5,14 +5,33 @@ A collection of Claude Code skills for AI-powered image and video generation.
 ## Skills Included
 
 ### nano-banana
-Generate images using Google's Nano-Banana (Gemini) model.
+Generate images using Google's Nano-Banana (Gemini) model. Supports **image-to-image** for character consistency.
 
 **Triggers:** "generate image", "create picture", "make illustration"
 
-**Usage:**
+**Basic Usage:**
 ```bash
 ~/.claude/skills/nano-banana/scripts/generate.sh "your prompt" --aspect 16:9 --size 2K
 ```
+
+**Image-to-Image (Character Consistency):**
+```bash
+# First, generate a reference image
+~/.claude/skills/nano-banana/scripts/generate.sh "your character description" --output reference.png
+
+# Then generate variations using --reference
+~/.claude/skills/nano-banana/scripts/generate.sh "Create this character in a different pose" --reference reference.png --output pose1.png
+```
+
+**Options:**
+| Flag | Description |
+|------|-------------|
+| `--output PATH` | Save to specific path |
+| `--aspect RATIO` | 1:1, 16:9, 9:16, 4:3, 3:4 |
+| `--size SIZE` | 1K, 2K, 4K (Pro model for 2K/4K) |
+| `--reference IMAGE` | Reference image for character consistency |
+| `--pro` | Use Pro model (higher quality) |
+| `--flash` | Use Flash model (faster) |
 
 ### realistic-ugc-video
 Create realistic long-form AI talking head/UGC videos that don't look AI-generated.
